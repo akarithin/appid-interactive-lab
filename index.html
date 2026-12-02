@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App-ID Interactive Lab | Palo Alto Networks</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17263c;--line:#2c405c;--text:#eef4ff;--muted:#a9b8ce;--cyan:#67d5f5;--green:#55d6a0;--red:#ff7b85;--amber:#ffc766}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#101c30 60%,#0c2630);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;line-height:1.55}
+header{padding:34px 20px 24px;text-align:center;border-bottom:1px solid var(--line);background:#0b1220cc}
+header .tag{color:var(--cyan);font-size:.78rem;letter-spacing:.16em;font-weight:700}h1{font-size:clamp(2rem,5vw,3.2rem);margin:8px 0}header p{color:var(--muted);max-width:760px;margin:0 auto}
+main{max-width:1120px;margin:auto;padding:26px 18px 70px}.section{margin:28px 0}.section h2{font-size:1.5rem;margin:0 0 14px}.sub{color:var(--muted);margin-top:-8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:linear-gradient(145deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 28px #0002}.card h3{margin:0 0 8px;color:#dff7ff}.card p{margin:0;color:var(--muted)}
+.hero-gif{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);display:block}
+.lab{display:grid;grid-template-columns:300px 1fr;gap:16px}.controls label{display:block;color:var(--muted);font-size:.9rem;margin:10px 0 5px}
+select,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px 12px;background:#0c1728;color:var(--text);width:100%}
+button{cursor:pointer;font-weight:700;background:#123b52;border-color:#24627a;margin-top:9px}button:hover{filter:brightness(1.2)}button.secondary{background:#202d42}
+.buttonrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;align-items:stretch;margin:14px 0}
+.node{padding:14px 8px;text-align:center;border:1px solid var(--line);border-radius:12px;background:#0d1a2c;position:relative}
+.node strong{display:block}.node small{color:var(--muted)}.node.active{border-color:var(--cyan);box-shadow:0 0 0 2px #67d5f533;background:#123047}
+.arrow{display:none}
+.status{padding:15px;border-radius:12px;background:#0b1728;border:1px solid var(--line);min-height:82px;color:var(--muted)}
+.status strong{color:var(--text)}.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.78rem;font-weight:700;background:#24354c;color:var(--cyan)}
+.result{font-size:1.05rem;font-weight:700;margin-top:8px}.allow{color:var(--green)}.deny{color:var(--red)}.warn{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--cyan)}
+details{background:#101c2e;border:1px solid var(--line);padding:13px 16px;border-radius:12px;margin:9px 0}summary{cursor:pointer;font-weight:700}
+footer{text-align:center;color:var(--muted);border-top:1px solid var(--line);padding:24px}
+@media(max-width:760px){.lab{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="tag">NETWORK SECURITY LEARNING LAB</div>
+ <h1>Application Identification <span style="color:var(--cyan)">| App-ID</span></h1>
+ <p>Learn how a Palo Alto Networks next-generation firewall identifies applications and uses them in Security Policy decisions.</p>
+</header>
+<main>
+<section class="section">
+ <h2>1. App-ID in one minute</h2>
+ <div class="card">
+  <img class="hero-gif" src="assets/appid-flow.gif" alt="Animated diagram showing client traffic passing through firewall inspection, App-ID identification and Security Policy">
+  <p style="margin-top:12px"><strong>Short explanation:</strong> App-ID identifies network traffic by application, not only by port number. The firewall examines traffic and uses the identified application when evaluating Security Policy.</p>
+ </div>
+</section>
+<section class="section">
+ <h2>2. Interactive simulation</h2>
+ <p class="sub">Choose traffic and move through the stages to see how the firewall classifies it.</p>
+ <div class="lab">
+  <div class="card controls">
+   <h3>Simulation controls</h3>
+   <label for="traffic">Select traffic type</label>
+   <select id="traffic">
+    <option value="web">HTTP web browsing (TCP/80)</option>
+    <option value="dns">DNS query (UDP/53)</option>
+    <option value="ftp">FTP (TCP/21)</option>
+    <option value="unknown">Unidentified TCP application</option>
+    <option value="custom">Custom application signature</option>
+   </select>
+   <label for="policy">Security Policy action</label>
+   <select id="policy"><option value="allow">Allow selected application</option><option value="deny">Deny selected application</option></select>
+   <div class="buttonrow">
+    <button id="start">Start</button><button class="secondary" id="next">Next step</button><button class="secondary" id="reset">Reset</button>
+   </div>
+   <p style="font-size:.82rem;color:var(--muted);margin-top:12px">Training simulation only. It does not connect to or configure a real firewall.</p>
+  </div>
+  <div class="card">
+   <div class="flow">
+    <div class="node active" id="n0"><strong>Client</strong><small>Traffic starts</small></div>
+    <div class="node" id="n1"><strong>Inspection</strong><small>Packets examined</small></div>
+    <div class="node" id="n2"><strong>App-ID</strong><small>Application found</small></div>
+    <div class="node" id="n3"><strong>Policy</strong><small>Allow / deny</small></div>
+   </div>
+   <div class="status" id="status" aria-live="polite"><strong>Step 1 — Traffic starts</strong><br>Select a traffic type, then press Start or Next step.</div>
+   <div class="result" id="result"></div>
+  </div>
+ </div>
+</section>
+<section class="section">
+ <h2>3. Simulation summary</h2>
+ <div class="grid">
+  <div class="card"><h3>1. Traffic starts</h3><p>A client sends packets to a destination. The initial TCP handshake does not always reveal the application.</p></div>
+  <div class="card"><h3>2. Firewall inspects</h3><p>The firewall examines more packets and application data. Encrypted traffic may require Decryption Policy to inspect its contents.</p></div>
+  <div class="card"><h3>3. App-ID classifies</h3><p>App-ID can first identify a general application and may classify it more specifically as more data is received.</p></div>
+  <div class="card"><h3>4. Security Policy acts</h3><p>The firewall evaluates the identified application against the configured Security Policy and allows or denies the session.</p></div>
+ </div>
+</section>
+<section class="section">
+ <h2>4. Important App-ID concepts</h2>
+ <details><summary>Application shifts and dependencies</summary><p>Traffic can be identified more specifically during a session. For example, traffic may first appear as <b>web-browsing</b> and later be identified as a more specific application. Some applications also depend on other applications.</p></details>
+ <details><summary>Unknown application traffic</summary><p>Traffic that App-ID cannot identify may appear as <b>unknown-tcp</b> or <b>unknown-udp</b>. The source material describes custom application signatures, Application Override, or blocking unknown traffic as possible approaches. Application Override bypasses normal Layer 7 App-ID processing and disables Security Profiles for that traffic.</p></details>
+ <details><summary>Application filters and groups</summary><p>An application filter dynamically groups applications by attributes such as category, subcategory, technology, risk and characteristics. An application group is a static administrator-defined collection of applications.</p></details>
+ <details><summary>Migrating to App-ID-based policy</summary><p>Plan the migration gradually: identify legacy port-based rules, add application-based rules above the corresponding legacy rules, then review logs and remove unused legacy rules when safe.</p></details>
+ <details><summary>Updating App-ID</summary><p>App-ID signatures are delivered through Applications and Threats content updates. Review new application signatures and their possible policy impact before enabling them when that option is configured.</p></details>
+</section>
+<section class="section">
+ <h2>5. Quick comparison</h2>
+ <div class="card" style="overflow-x:auto">
+ <table><thead><tr><th>Traditional port-based filtering</th><th>App-ID</th></tr></thead><tbody>
+ <tr><td>Focuses on IP address, protocol and port.</td><td>Identifies traffic by application using multiple techniques.</td></tr>
+ <tr><td>May allow many applications using the same permitted port.</td><td>Can distinguish applications even when they use non-standard ports.</td></tr>
+ <tr><td>Provides less application-level visibility.</td><td>Provides application visibility for monitoring and policy control.</td></tr>
+ </tbody></table>
+ </div>
+</section>
+<section class="section">
+ <h2>6. Check your understanding</h2>
+ <div class="card">
+  <p><strong>Question:</strong> What is the main purpose of App-ID?</p>
+  <label><input type="radio" name="quiz" value="a"> A. Assign IP addresses to clients</label><br>
+  <label><input type="radio" name="quiz" value="b"> B. Identify and control network traffic by application</label><br>
+  <label><input type="radio" name="quiz" value="c"> C. Replace all routing protocols</label><br>
+  <button id="check">Check answer</button><p id="quizResult" aria-live="polite"></p>
+ </div>
+</section>
+<section class="section">
+ <h2>7. Key takeaway</h2>
+ <div class="card"><p style="font-size:1.12rem;color:#eafaff"><strong>App-ID helps administrators see which applications are using the network and create more precise Security Policies based on application identity.</strong></p></div>
+</section>
+</main>
+<footer>App-ID Interactive Learning Lab · GitHub Pages ready · Educational demonstration</footer>
+<script>
+const traffic=document.getElementById('traffic'), policy=document.getElementById('policy');
+const statusBox=document.getElementById('status'), result=document.getElementById('result');
+let step=0, timer=null;
+const info={
+ web:{app:'web-browsing',detail:'HTTP traffic is initially identified as web-browsing. Further inspection may identify a more specific application.',port:'TCP/80'},
+ dns:{app:'dns',detail:'The traffic matches the DNS application signature.',port:'UDP/53'},
+ ftp:{app:'ftp',detail:'The traffic matches the FTP application signature.',port:'TCP/21'},
+ unknown:{app:'unknown-tcp',detail:'App-ID cannot identify this traffic from the available information. Investigate it before deciding how to handle it.',port:'TCP / unknown application'},
+ custom:{app:'custom-app',detail:'A configured custom application signature matches this traffic in this training example.',port:'Configured signature'}
+};
+const titles=['Traffic starts','Firewall inspects packets','App-ID identifies application','Security Policy decision'];
+function render(){
+ document.querySelectorAll('.node').forEach((n,i)=>n.classList.toggle('active',i===step));
+ const t=info[traffic.value];
+ let msg='';
+ if(step===0) msg=`<strong>Step 1 — ${titles[0]}</strong><br>The client sends ${t.port} traffic toward the server.`;
+ if(step===1) msg=`<strong>Step 2 — ${titles[1]}</strong><br>${traffic.value==='web'?'The first TCP packets may not contain enough application data.':'The firewall examines packet details and application data.'} ${t.detail}`;
+ if(step===2) msg=`<strong>Step 3 — ${titles[2]}</strong><br>Training result: application = <b>${t.app}</b>.`;
+ if(step===3){
+  const allowed=policy.value==='allow';
+  const unknown=traffic.value==='unknown';
+  msg=`<strong>Step 4 — ${titles[3]}</strong><br>The rule evaluates the identified application <b>${t.app}</b>.`;
+  result.innerHTML=unknown?'<span class="warn">Investigation recommended — unknown traffic needs review.</span>':allowed?'<span class="allow">SIMULATED RESULT: ALLOW</span>':'<span class="deny">SIMULATED RESULT: DENY</span>';
+  if(unknown) result.innerHTML += '<div class="warn" style="font-size:.88rem;font-weight:400">A real policy outcome depends on the configured rules and other security settings.</div>';
+ } else result.textContent='';
+ statusBox.innerHTML=msg;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+function next(){stop();step=Math.min(step+1,3);render();}
+document.getElementById('next').onclick=next;
+document.getElementById('start').onclick=()=>{stop();step=0;render();timer=setInterval(()=>{if(step>=3){stop();return;}step++;render();},1600);};
+document.getElementById('reset').onclick=()=>{stop();step=0;render();};
+traffic.onchange=()=>{stop();step=0;render();};
+policy.onchange=()=>{if(step===3)render();};
+document.getElementById('check').onclick=()=>{
+ const answer=document.querySelector('input[name="quiz"]:checked');
+ document.getElementById('quizResult').textContent=!answer?'Please select an answer.':answer.value==='b'?'Correct! App-ID identifies and controls network traffic by application.':'Not quite. Try again: App-ID focuses on application identification.';
+};
+render();
+</script>
+</body></html>
